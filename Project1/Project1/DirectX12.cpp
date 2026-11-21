@@ -192,7 +192,11 @@ IDXGISwapChain3* CreateSwapChain(IDXGIFactory4* factory, ID3D12CommandQueue* com
 	
 }
 
-/*// ディスクリプターヒープの作成例
+
+// ディスクリプターヒープの作成例
+
+ID3D12DescriptorHeap* CreateDescriptorHeap(ID3D12Device* device, IDXGISwapChain3* swapChain)
+{
 	D3D12_DESCRIPTOR_HEAP_DESC rtvHeapDesc = {};
 	rtvHeapDesc.NumDescriptors = 2; // スワップチェーンのバッファ数
 	rtvHeapDesc.Type = D3D12_DESCRIPTOR_HEAP_TYPE_RTV;
@@ -206,23 +210,36 @@ IDXGISwapChain3* CreateSwapChain(IDXGIFactory4* factory, ID3D12CommandQueue* com
 	UINT rtvDescriptorSize = device->GetDescriptorHandleIncrementSize(D3D12_DESCRIPTOR_HEAP_TYPE_RTV);
 
 	// 2番目のRTVハンドルの計算
-	rtvHandle.ptr += rtvDescriptorSize;
+	//rtvHandle.ptr += rtvDescriptorSize;
 
-	// レンダーターゲット作成例
-	ID3D12Resource* renderTaegets[2]; // スワップチェーンでバッファが二つあるのでダブルバッファで
+	return rtvHeap;
+}
 
+// レンダーターゲット作成例
+ID3D12Resource* renderTargets[2]; // スワップチェーンでバッファが二つあるのでダブルバッファで
+
+void CreateRenderTarget(ID3D12Device* device, IDXGISwapChain3* swapChain, ID3D12DescriptorHeap* rtvHeap, UINT rtvDescriptorSize)
+{
+	
 	for (int i = 0; i < 2; i++)
 	{
 		// スワップチェーンからバッファを取得
-		swapChain->GetBuffer(i, IID_PPV_ARGS(&renderTaegets[i]));
+		swapChain->GetBuffer(i, IID_PPV_ARGS(&renderTargets[i]));
+
+		// RTVハンドルの計算
+		D3D12_CPU_DESCRIPTOR_HANDLE rtvHandle = rtvHeap->GetCPUDescriptorHandleForHeapStart();
+		rtvHandle.ptr += i * rtvDescriptorSize;
 
 		// RTVの作成
-		device->CreateRenderTargetView(renderTaegets[i], nullptr, rtvHandle);
+		device->CreateRenderTargetView(renderTargets[i], nullptr, rtvHandle);
 	}
+}
 
-	// コマンドアロケータ作成例
-	ID3D12CommandAllocator* commandAllocators[2];
+// コマンドアロケータ作成例
+ID3D12CommandAllocator* commandAllocators[2];
 
+void CreateAllocator(ID3D12Device* device)
+{
 	for (int i = 0; i < 2; i++)
 	{
 		device->CreateCommandAllocator(
@@ -230,7 +247,10 @@ IDXGISwapChain3* CreateSwapChain(IDXGIFactory4* factory, ID3D12CommandQueue* com
 			IID_PPV_ARGS(&commandAllocators[i])
 		);
 	}
+}
 
+ID3D12GraphicsCommandList* CreateCommandList(ID3D12Device* device, ID3D12CommandAllocator* commandAllocators[2], IDXGISwapChain3* swapChain, ID3D12CommandQueue* commandQueue)
+{
 	// コマンドリスト作成例
 	ID3D12GraphicsCommandList* commandList;
 	device->CreateCommandList(
@@ -244,8 +264,55 @@ IDXGISwapChain3* CreateSwapChain(IDXGIFactory4* factory, ID3D12CommandQueue* com
 	// 初期状態でクローズしておく
 	commandList->Close();
 
+	return commandList;
+}
+
+ID3D12Fence* CreateFence(ID3D12Device* device, ID3D12CommandQueue* commandQueue)
+{
+	// フェンスの生成例
+	ID3D12Fence* fence;
+	UINT64 fenceValue = 0;
+	HANDLE fenceEvent;
+
+	// フェンスの生成
+	device->CreateFence(0, D3D12_FENCE_FLAG_NONE, IID_PPV_ARGS(&fence));
+	// フェンスイベントの生成
+	fenceEvent = CreateEvent(nullptr, FALSE, FALSE, nullptr);
+
+	// 別の場所に移動させるらしい
+	// GPU で行われているコマンドリストの処理が全て終わったら 1 になるように設定する
+	fenceValue = 1;
+	commandQueue->Signal(fence, fenceValue);
+
+	// まだ 1 になっていない（GPU処理が終わっていない）
+	if (fence->GetCompletedValue() < fenceValue)
+	{
+		// フェンス値が 1 に達したら fenceEvent をシグナル状態にする
+		fence->SetEventOnCompletion(fenceValue, fenceEvent);
+		// fenceEvent がシグナル状態になるまで CPU を止める
+		WaitForSingleObject(fenceEvent, INFINITE);
+	}
+
+	return fence;
+}
+
+UINT64 fenceValues[2] = { 0, 0 };
+UINT currentBackBuffer;
+
+void RenderFrame(IDXGISwapChain3* swapChain, ID3D12Fence* fence, HANDLE fenceEvent, UINT64 &fenceValue, ID3D12CommandQueue* commandQueue, ID3D12GraphicsCommandList* commandList, ID3D12DescriptorHeap* rtvHeap, ID3D12Resource* renderTargets[2], UINT rtvDescriptorSize)
+{
 	// 現在のバックバッファインデックスを取得
-	UINT currentBackBuffer = SwapChain->GetCurrentBackBufferIndex();
+	currentBackBuffer = swapChain->GetCurrentBackBufferIndex();
+
+	// 現在のバッファのGPU処理完了を待機
+	UINT64 completeValue = fence->GetCompletedValue();
+	if (completeValue < fenceValues[currentBackBuffer])
+	{
+		fence->SetEventOnCompletion(fenceValues[currentBackBuffer], fenceEvent);
+		WaitForSingleObject(fenceEvent, INFINITE);
+	}
+
+	// コマンド記録・実行
 
 	// ※ アロケータのリセット前に、子のアロケータを使ったコマンドの
 	//    GPU 実行完了をフェンスで待機しておくこと(後述)
@@ -256,7 +323,7 @@ IDXGISwapChain3* CreateSwapChain(IDXGIFactory4* factory, ID3D12CommandQueue* com
 	// レンダーターゲットを「絵を描く状態」に変更する（リソースバリア）
 	D3D12_RESOURCE_BARRIER barrier = {};
 	barrier.Type = D3D12_RESOURCE_BARRIER_TYPE_TRANSITION;
-	barrier.Transition.pResource = renderTaegets[currentBackBuffer];
+	barrier.Transition.pResource = renderTargets[currentBackBuffer];
 	barrier.Transition.StateBefore = D3D12_RESOURCE_STATE_PRESENT;
 	barrier.Transition.StateAfter = D3D12_RESOURCE_STATE_RENDER_TARGET;
 	commandList->ResourceBarrier(1, &barrier);
@@ -272,6 +339,9 @@ IDXGISwapChain3* CreateSwapChain(IDXGIFactory4* factory, ID3D12CommandQueue* com
 	// レンダーターゲットを「絵を出す状態」に変更する（リソースバリア）
 	barrier.Transition.StateBefore = D3D12_RESOURCE_STATE_RENDER_TARGET;
 	barrier.Transition.StateAfter = D3D12_RESOURCE_STATE_PRESENT;
+	commandList->ResourceBarrier(1, &barrier);
+
+	// コマンドリストをクローズ
 	commandList->Close();
 
 	// ここまでやって「画面をクリアする」のコマンドリストが完成する
@@ -279,25 +349,10 @@ IDXGISwapChain3* CreateSwapChain(IDXGIFactory4* factory, ID3D12CommandQueue* com
 	// 「画面をクリアする」コマンドリストを実行 → GPU が記録内容の実行を開始する
 	commandQueue->ExecuteCommandLists(1, (ID3D12CommandList**)&commandList);
 
-	// フェンスの生成例
-	ID3D12Fence* fence;
-	UINT64 fenceValue = 0;
-	HANDLE fenceEvent;
+	// 現在のバッファの新しいフェンス値を設定
+	fenceValues[currentBackBuffer] = ++fenceValue;
+	commandQueue->Signal(fence, fenceValues[currentBackBuffer]);
 
-	// フェンスの生成
-	device->CreateFence(0, D3D12_FENCE_FLAG_NONE, IID_PPV_ARGS(&fence));
-	// フェンスイベントの生成
-	fenceEvent = CreateEvent(nullptr, FALSE, FALSE, nullptr);
-
-	// GPU で行われているコマンドリストの処理が全て終わったら 1 になるように設定する
-	fenceValue = 1;
-	commandQueue->Signal(fence, fenceValue);
-
-	// まだ 1 になっていない（GPU処理が終わっていない）
-	if (fence->GetCompletedValue() < fenceValue)
-	{
-		// フェンス値が 1 に達したら fenceEvent をシグナル状態にする
-		fence->SetEventOnCompletion(fenceValue, fenceEvent);
-		// fenceEvent がシグナル状態になるまで CPU を止める
-		WaitForSingleObject(fenceEvent, INFINITE);
-	}*/
+	// スワップチェーン数
+	swapChain->Present(1, 0);
+}

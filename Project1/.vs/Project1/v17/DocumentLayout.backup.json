@@ -7,8 +7,20 @@
       "RelativeMoniker": "D:0:0:{6594610B-EC2C-405D-AB54-77B13D1B6394}|Project1\\Project1.vcxproj|solutionrelative:Project1\\DirectX12.cpp||{D0E1A5C6-B359-4E41-9B60-3365922C2A22}"
     },
     {
+      "AbsoluteMoniker": "D:0:0:{A2FE74E1-B743-11D0-AE1A-00A0C90FFFC3}|\u003CMiscFiles\u003E|C:\\Users\\ktc\\Documents\\GitHub\\DirectX12\\Project1\\Project1\\VertexShader.hlsl||{8B382828-6202-11D1-8870-0000F87579D2}",
+      "RelativeMoniker": "D:0:0:{A2FE74E1-B743-11D0-AE1A-00A0C90FFFC3}|\u003CMiscFiles\u003E|solutionrelative:Project1\\VertexShader.hlsl||{8B382828-6202-11D1-8870-0000F87579D2}"
+    },
+    {
+      "AbsoluteMoniker": "D:0:0:{A2FE74E1-B743-11D0-AE1A-00A0C90FFFC3}|\u003CMiscFiles\u003E|C:\\Users\\ktc\\Documents\\GitHub\\DirectX12\\Project1\\Project1\\PixelShader.hlsl||{8B382828-6202-11D1-8870-0000F87579D2}",
+      "RelativeMoniker": "D:0:0:{A2FE74E1-B743-11D0-AE1A-00A0C90FFFC3}|\u003CMiscFiles\u003E|solutionrelative:Project1\\PixelShader.hlsl||{8B382828-6202-11D1-8870-0000F87579D2}"
+    },
+    {
       "AbsoluteMoniker": "D:0:0:{6594610B-EC2C-405D-AB54-77B13D1B6394}|Project1\\Project1.vcxproj|C:\\Users\\ktc\\Documents\\GitHub\\DirectX12\\Project1\\Project1\\DirectX12.h||{D0E1A5C6-B359-4E41-9B60-3365922C2A22}",
       "RelativeMoniker": "D:0:0:{6594610B-EC2C-405D-AB54-77B13D1B6394}|Project1\\Project1.vcxproj|solutionrelative:Project1\\DirectX12.h||{D0E1A5C6-B359-4E41-9B60-3365922C2A22}"
+    },
+    {
+      "AbsoluteMoniker": "D:0:0:{6594610B-EC2C-405D-AB54-77B13D1B6394}|Project1\\Project1.vcxproj|C:\\Users\\ktc\\Documents\\GitHub\\DirectX12\\Project1\\Project1\\main.cpp||{D0E1A5C6-B359-4E41-9B60-3365922C2A22}",
+      "RelativeMoniker": "D:0:0:{6594610B-EC2C-405D-AB54-77B13D1B6394}|Project1\\Project1.vcxproj|solutionrelative:Project1\\main.cpp||{D0E1A5C6-B359-4E41-9B60-3365922C2A22}"
     }
   ],
   "DocumentGroupContainers": [
@@ -18,17 +30,56 @@
       "DocumentGroups": [
         {
           "DockedWidth": 200,
-          "SelectedChildIndex": 1,
+          "SelectedChildIndex": 4,
           "Children": [
             {
               "$type": "Document",
+              "DocumentIndex": 2,
+              "Title": "PixelShader.hlsl",
+              "DocumentMoniker": "C:\\Users\\ktc\\Documents\\GitHub\\DirectX12\\Project1\\Project1\\PixelShader.hlsl",
+              "RelativeDocumentMoniker": "Project1\\PixelShader.hlsl",
+              "ToolTip": "C:\\Users\\ktc\\Documents\\GitHub\\DirectX12\\Project1\\Project1\\PixelShader.hlsl",
+              "RelativeToolTip": "Project1\\PixelShader.hlsl",
+              "ViewState": "AgIAAAAAAAAAAAAAAADwvwAAAAAAAAAAAAAAAA==",
+              "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.002777|",
+              "WhenOpened": "2026-11-21T05:26:53.743Z",
+              "EditorCaption": ""
+            },
+            {
+              "$type": "Document",
               "DocumentIndex": 1,
+              "Title": "VertexShader.hlsl",
+              "DocumentMoniker": "C:\\Users\\ktc\\Documents\\GitHub\\DirectX12\\Project1\\Project1\\VertexShader.hlsl",
+              "RelativeDocumentMoniker": "Project1\\VertexShader.hlsl",
+              "ToolTip": "C:\\Users\\ktc\\Documents\\GitHub\\DirectX12\\Project1\\Project1\\VertexShader.hlsl",
+              "RelativeToolTip": "Project1\\VertexShader.hlsl",
+              "ViewState": "AgIAAAAAAAAAAAAAAAAAABcAAAABAAAAAAAAAA==",
+              "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.002777|",
+              "WhenOpened": "2026-11-21T05:25:17.532Z",
+              "EditorCaption": ""
+            },
+            {
+              "$type": "Document",
+              "DocumentIndex": 4,
+              "Title": "main.cpp",
+              "DocumentMoniker": "C:\\Users\\ktc\\Documents\\GitHub\\DirectX12\\Project1\\Project1\\main.cpp",
+              "RelativeDocumentMoniker": "Project1\\main.cpp",
+              "ToolTip": "C:\\Users\\ktc\\Documents\\GitHub\\DirectX12\\Project1\\Project1\\main.cpp",
+              "RelativeToolTip": "Project1\\main.cpp",
+              "ViewState": "AgIAAAAAAAAAAAAAAAAAAAIAAAAWAAAAAAAAAA==",
+              "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000677|",
+              "WhenOpened": "2026-11-21T04:24:13.756Z",
+              "EditorCaption": ""
+            },
+            {
+              "$type": "Document",
+              "DocumentIndex": 3,
               "Title": "DirectX12.h",
               "DocumentMoniker": "C:\\Users\\ktc\\Documents\\GitHub\\DirectX12\\Project1\\Project1\\DirectX12.h",
               "RelativeDocumentMoniker": "Project1\\DirectX12.h",
               "ToolTip": "C:\\Users\\ktc\\Documents\\GitHub\\DirectX12\\Project1\\Project1\\DirectX12.h",
               "RelativeToolTip": "Project1\\DirectX12.h",
-              "ViewState": "AgIAAAAAAAAAAAAAAAAAAAUAAAAPAAAAAAAAAA==",
+              "ViewState": "AgIAAAAAAAAAAAAAAAAAAAkAAAAAAAAAAAAAAA==",
               "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000680|",
               "WhenOpened": "2026-11-07T10:09:06.639Z",
               "EditorCaption": ""
@@ -41,7 +92,7 @@
               "RelativeDocumentMoniker": "Project1\\DirectX12.cpp",
               "ToolTip": "C:\\Users\\ktc\\Documents\\GitHub\\DirectX12\\Project1\\Project1\\DirectX12.cpp",
               "RelativeToolTip": "Project1\\DirectX12.cpp",
-              "ViewState": "AgIAAK4AAAAAAAAAAAAAALwAAAASAAAAAAAAAA==",
+              "ViewState": "AgIAACwBAAAAAAAAAAAAAEsBAAAOAAAAAAAAAA==",
               "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000677|",
               "WhenOpened": "2026-11-07T10:07:26.079Z",
               "EditorCaption": ""
