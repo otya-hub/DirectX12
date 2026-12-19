@@ -1,6 +1,4 @@
 #include "main.h"
-#include <Windows.h> // WinMain を使うためのヘッダ
-#include "DirectX12.h"
 
 LRESULT CALLBACK WindowProc(HWND hwnd, UINT uMsg, WPARAM wParam, LPARAM lParam)
 {
@@ -38,6 +36,9 @@ int WINAPI WinMain(
 	wc.hCursor = LoadCursor(NULL, IDC_ARROW);      // マウスカーソル
 	wc.hbrBackground = (HBRUSH)(COLOR_WINDOW + 1); // 背景色
 	wc.lpfnWndProc = WindowProc;                   // ウィンドウプロシージャを指定
+	DirectX12 Debug();                             // DirectX12の変数
+	Descriptor_heap Descheap();                    // Descriptor_heapの変数
+	Fence fenceObj();                              // Fenceの変数
 
 	RegisterClass(&wc);                            // Windowに登録
 
@@ -54,6 +55,12 @@ int WINAPI WinMain(
 	);
 
 	ShowWindow(hwnd, nCmdShow);       // ウィンドウを表示
+	Debug.EnableDebugLayer();
+	Debug.CreateFactory();
+	Debug.GetHardwareAdapter();
+	Debug.CreateD3D12Device();
+	Debug.CreateCommandQueue();
+	Debug.CreateSwapChain();
 
 	// 3. メッセージループ
 	MSG msg{}; 
@@ -65,4 +72,27 @@ int WINAPI WinMain(
 	
 	return 0;
 }
+
+void End(IDXGISwapChain3* swapChain, ID3D12Fence* fence, HANDLE fenceEvent, ID3D12CommandQueue* commandQueue, ID3D12GraphicsCommandList* commandList, ID3D12DescriptorHeap* rtvHeap, ID3D12Resource* renderTargets[2], ID3D12CommandAllocator* commandAllocators[2], IDXGIFactory4* factory, IDXGIAdapter1* adapter, ID3D12Device* device)
+{
+	// GPU の処理完了をフェンスで待ってから解放する
+
+		// 使い終わったオブジェクトを開放する
+		// Release() を呼ぶと参照カウントが減り、0 になった時点でメモリが解放される
+	CloseHandle(fenceEvent);
+	fence->Release();
+	commandList->Release();
+	for (int i = 0; i < 2; i++)
+	{
+		commandAllocators[i]->Release();
+		renderTargets[i]->Release();
+	}
+	rtvHeap->Release();
+	swapChain->Release();
+	commandQueue->Release();
+	device->Release();
+	adapter->Release();
+	factory->Release();
+}
+
 

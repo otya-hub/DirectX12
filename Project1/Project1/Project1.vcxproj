@@ -124,11 +124,15 @@
     </Link>
   </ItemDefinitionGroup>
   <ItemGroup>
+    <ClInclude Include="Descriptor_heap.h" />
     <ClInclude Include="DirectX12.h" />
+    <ClInclude Include="Fence.h" />
     <ClInclude Include="main.h" />
   </ItemGroup>
   <ItemGroup>
+    <ClCompile Include="Descriptor_heap.cpp" />
     <ClCompile Include="DirectX12.cpp" />
+    <ClCompile Include="Fence.cpp" />
     <ClCompile Include="main.cpp" />
   </ItemGroup>
   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />

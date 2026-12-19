@@ -1,9 +1,7 @@
 #include "DirectX12.h"
-#include <d3d12.h>   // Directx12 本体を利用するためのヘッダ
-#include <dxgi1_4.h> // Windows グラフィックス基盤機能を利用するためのヘッダ
+// DirectX12::は.hファイルの class DirectX12 専用のメンバ関数とするもの(これで.hファイルで警告が出ない(多分))
 
-
-void EnableDebugLayer() // 1.デバッグレイヤーの有効化
+void DirectX12::EnableDebugLayer() // 1.デバッグレイヤーの有効化
 {
 #if defined(_DEBUG)
 	// デバッグインターフェースを取得
@@ -25,7 +23,7 @@ void EnableDebugLayer() // 1.デバッグレイヤーの有効化
 	}
 #endif
 }
-IDXGIFactory4* CreateFactory()
+IDXGIFactory4* DirectX12::CreateFactory()
 {
 	IDXGIFactory4* factory = nullptr;
 	UINT createFactoryFlags = 0;
@@ -46,7 +44,7 @@ IDXGIFactory4* CreateFactory()
 	
 }
 
-IDXGIAdapter1* GetHardwareAdapter(IDXGIFactory4* factory)
+IDXGIAdapter1* DirectX12::GetHardwareAdapter(IDXGIFactory4* factory)
 {
 	IDXGIAdapter1* adapter = nullptr;
 
@@ -82,7 +80,7 @@ IDXGIAdapter1* GetHardwareAdapter(IDXGIFactory4* factory)
 	return nullptr;
 }
 
-ID3D12Device* CreateD3D12Device(IDXGIFactory4* factory, IDXGIAdapter1* adapter)
+ID3D12Device* DirectX12::CreateD3D12Device(IDXGIFactory4* factory, IDXGIAdapter1* adapter)
 {
 	ID3D12Device* device = nullptr;
 	HRESULT hr = E_FAIL;
@@ -122,7 +120,7 @@ ID3D12Device* CreateD3D12Device(IDXGIFactory4* factory, IDXGIAdapter1* adapter)
 	
 }
 
-ID3D12CommandQueue* CreateCommandQueue(ID3D12Device* device)
+ID3D12CommandQueue* DirectX12::CreateCommandQueue(ID3D12Device* device)
 {
 	// コマンドキューの設定
 	D3D12_COMMAND_QUEUE_DESC queueDesc = {};
@@ -147,7 +145,7 @@ ID3D12CommandQueue* CreateCommandQueue(ID3D12Device* device)
 	
 }
 
-IDXGISwapChain3* CreateSwapChain(IDXGIFactory4* factory, ID3D12CommandQueue* commandQueue, HWND hwnd)
+IDXGISwapChain3* DirectX12::CreateSwapChain(IDXGIFactory4* factory, ID3D12CommandQueue* commandQueue, HWND hwnd)
 {
 	// スワップチェーンの詳細設定
 	DXGI_SWAP_CHAIN_DESC1 swapChainDesc = {};
@@ -192,167 +190,3 @@ IDXGISwapChain3* CreateSwapChain(IDXGIFactory4* factory, ID3D12CommandQueue* com
 	
 }
 
-
-// ディスクリプターヒープの作成例
-
-ID3D12DescriptorHeap* CreateDescriptorHeap(ID3D12Device* device, IDXGISwapChain3* swapChain)
-{
-	D3D12_DESCRIPTOR_HEAP_DESC rtvHeapDesc = {};
-	rtvHeapDesc.NumDescriptors = 2; // スワップチェーンのバッファ数
-	rtvHeapDesc.Type = D3D12_DESCRIPTOR_HEAP_TYPE_RTV;
-	rtvHeapDesc.Flags = D3D12_DESCRIPTOR_HEAP_FLAG_NONE; // RTV用はシェーダから参照しない
-
-	ID3D12DescriptorHeap* rtvHeap;
-	device->CreateDescriptorHeap(&rtvHeapDesc, IID_PPV_ARGS(&rtvHeap));
-
-	// RTVハンドルの取得例
-	D3D12_CPU_DESCRIPTOR_HANDLE rtvHandle = rtvHeap->GetCPUDescriptorHandleForHeapStart();
-	UINT rtvDescriptorSize = device->GetDescriptorHandleIncrementSize(D3D12_DESCRIPTOR_HEAP_TYPE_RTV);
-
-	// 2番目のRTVハンドルの計算
-	//rtvHandle.ptr += rtvDescriptorSize;
-
-	return rtvHeap;
-}
-
-// レンダーターゲット作成例
-ID3D12Resource* renderTargets[2]; // スワップチェーンでバッファが二つあるのでダブルバッファで
-
-void CreateRenderTarget(ID3D12Device* device, IDXGISwapChain3* swapChain, ID3D12DescriptorHeap* rtvHeap, UINT rtvDescriptorSize)
-{
-	
-	for (int i = 0; i < 2; i++)
-	{
-		// スワップチェーンからバッファを取得
-		swapChain->GetBuffer(i, IID_PPV_ARGS(&renderTargets[i]));
-
-		// RTVハンドルの計算
-		D3D12_CPU_DESCRIPTOR_HANDLE rtvHandle = rtvHeap->GetCPUDescriptorHandleForHeapStart();
-		rtvHandle.ptr += i * rtvDescriptorSize;
-
-		// RTVの作成
-		device->CreateRenderTargetView(renderTargets[i], nullptr, rtvHandle);
-	}
-}
-
-// コマンドアロケータ作成例
-ID3D12CommandAllocator* commandAllocators[2];
-
-void CreateAllocator(ID3D12Device* device)
-{
-	for (int i = 0; i < 2; i++)
-	{
-		device->CreateCommandAllocator(
-			D3D12_COMMAND_LIST_TYPE_DIRECT,
-			IID_PPV_ARGS(&commandAllocators[i])
-		);
-	}
-}
-
-ID3D12GraphicsCommandList* CreateCommandList(ID3D12Device* device, ID3D12CommandAllocator* commandAllocators[2], IDXGISwapChain3* swapChain, ID3D12CommandQueue* commandQueue)
-{
-	// コマンドリスト作成例
-	ID3D12GraphicsCommandList* commandList;
-	device->CreateCommandList(
-		0,
-		D3D12_COMMAND_LIST_TYPE_DIRECT,
-		commandAllocators[0],  // 作成時は先頭のアロケータを指定
-		nullptr,
-		IID_PPV_ARGS(&commandList)
-	);
-
-	// 初期状態でクローズしておく
-	commandList->Close();
-
-	return commandList;
-}
-
-ID3D12Fence* CreateFence(ID3D12Device* device, ID3D12CommandQueue* commandQueue)
-{
-	// フェンスの生成例
-	ID3D12Fence* fence;
-	UINT64 fenceValue = 0;
-	HANDLE fenceEvent;
-
-	// フェンスの生成
-	device->CreateFence(0, D3D12_FENCE_FLAG_NONE, IID_PPV_ARGS(&fence));
-	// フェンスイベントの生成
-	fenceEvent = CreateEvent(nullptr, FALSE, FALSE, nullptr);
-
-	// 別の場所に移動させるらしい
-	// GPU で行われているコマンドリストの処理が全て終わったら 1 になるように設定する
-	fenceValue = 1;
-	commandQueue->Signal(fence, fenceValue);
-
-	// まだ 1 になっていない（GPU処理が終わっていない）
-	if (fence->GetCompletedValue() < fenceValue)
-	{
-		// フェンス値が 1 に達したら fenceEvent をシグナル状態にする
-		fence->SetEventOnCompletion(fenceValue, fenceEvent);
-		// fenceEvent がシグナル状態になるまで CPU を止める
-		WaitForSingleObject(fenceEvent, INFINITE);
-	}
-
-	return fence;
-}
-
-UINT64 fenceValues[2] = { 0, 0 };
-UINT currentBackBuffer;
-
-void RenderFrame(IDXGISwapChain3* swapChain, ID3D12Fence* fence, HANDLE fenceEvent, UINT64 &fenceValue, ID3D12CommandQueue* commandQueue, ID3D12GraphicsCommandList* commandList, ID3D12DescriptorHeap* rtvHeap, ID3D12Resource* renderTargets[2], UINT rtvDescriptorSize)
-{
-	// 現在のバックバッファインデックスを取得
-	currentBackBuffer = swapChain->GetCurrentBackBufferIndex();
-
-	// 現在のバッファのGPU処理完了を待機
-	UINT64 completeValue = fence->GetCompletedValue();
-	if (completeValue < fenceValues[currentBackBuffer])
-	{
-		fence->SetEventOnCompletion(fenceValues[currentBackBuffer], fenceEvent);
-		WaitForSingleObject(fenceEvent, INFINITE);
-	}
-
-	// コマンド記録・実行
-
-	// ※ アロケータのリセット前に、子のアロケータを使ったコマンドの
-	//    GPU 実行完了をフェンスで待機しておくこと(後述)
-	// コマンドアロケータとコマンドリストをリセット
-	commandAllocators[currentBackBuffer]->Reset();
-	commandList->Reset(commandAllocators[currentBackBuffer], nullptr);
-
-	// レンダーターゲットを「絵を描く状態」に変更する（リソースバリア）
-	D3D12_RESOURCE_BARRIER barrier = {};
-	barrier.Type = D3D12_RESOURCE_BARRIER_TYPE_TRANSITION;
-	barrier.Transition.pResource = renderTargets[currentBackBuffer];
-	barrier.Transition.StateBefore = D3D12_RESOURCE_STATE_PRESENT;
-	barrier.Transition.StateAfter = D3D12_RESOURCE_STATE_RENDER_TARGET;
-	commandList->ResourceBarrier(1, &barrier);
-
-	// レンダーターゲットの取得
-	D3D12_CPU_DESCRIPTOR_HANDLE rtvHandle = rtvHeap->GetCPUDescriptorHandleForHeapStart();
-	rtvHandle.ptr += currentBackBuffer * rtvDescriptorSize;
-
-	// 画面クリア（青色）
-	float clearColor[] = { 0.0f, 0.0f, 1.0f, 1.0f };
-	commandList->ClearRenderTargetView(rtvHandle, clearColor, 0, nullptr);
-
-	// レンダーターゲットを「絵を出す状態」に変更する（リソースバリア）
-	barrier.Transition.StateBefore = D3D12_RESOURCE_STATE_RENDER_TARGET;
-	barrier.Transition.StateAfter = D3D12_RESOURCE_STATE_PRESENT;
-	commandList->ResourceBarrier(1, &barrier);
-
-	// コマンドリストをクローズ
-	commandList->Close();
-
-	// ここまでやって「画面をクリアする」のコマンドリストが完成する
-
-	// 「画面をクリアする」コマンドリストを実行 → GPU が記録内容の実行を開始する
-	commandQueue->ExecuteCommandLists(1, (ID3D12CommandList**)&commandList);
-
-	// 現在のバッファの新しいフェンス値を設定
-	fenceValues[currentBackBuffer] = ++fenceValue;
-	commandQueue->Signal(fence, fenceValues[currentBackBuffer]);
-
-	// スワップチェーン数
-	swapChain->Present(1, 0);
-}
